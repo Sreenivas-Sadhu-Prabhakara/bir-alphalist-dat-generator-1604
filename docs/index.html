@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>BIR Alphalist (.DAT) Generator — 1604-C/E · Open MSME</title>
+<meta name="description" content="A free, offline, single-binary tool that turns a payroll or payee CSV into the year-end alphalist .DAT file for BIR Form 1604-C and BIR Form 1604-E, after checking TINs, names, dates, the 13th month ceiling, the graduated tax table and rate × income on every row.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Alphalist .DAT Generator <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Tax · Philippines</p>
+    <h1>Year-end alphalist .DAT for BIR Forms 1604-C and 1604-E</h1>
+    <p class="lede">Every withholding agent ends the year by attaching an alphalist — every employee, or every payee under expanded withholding — to its annual information return, as a .DAT file. Most small employers type it, row by row, into the BIR's Alphalist Data Entry module. This tool reads the list straight from your payroll or payables spreadsheet instead, checks it, and writes the file.</p>
+    <div class="who">
+      <span class="pill">Employers and payors filing 1604-C and 1604-E</span>
+      <span class="pill reg">BIR Form 1604-C · BIR Form 1604-E · NIRC s. 24(A)(2) as amended by RA 10963</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Reads your CSV</h3><p>Column names, not positions: export from any payroll or accounting system, rename the headers to match the template, and extra columns are ignored with a note.</p></div>
+      <div class="feat"><h3>Checks every row</h3><p>Nine-digit TINs and branch codes, names the DAT can carry, employment dates inside the year, gross = non-taxable + taxable, the 13th month ceiling, duplicate TINs.</p></div>
+      <div class="feat"><h3>Re-does the tax</h3><p>1604-C: the annual tax on taxable compensation from the TRAIN graduated table, against your tax due and your Jan–Nov plus December withholding. 1604-E: income × rate against tax withheld, to the centavo.</p></div>
+      <div class="feat"><h3>Writes the file</h3><p>Header, detail and control records per schedule, totals added in whole centavos, named <code>TIN + branch + MMDDYYYY + form .DAT</code>. A list with errors is never written.</p></div>
+    </div>
+    <p>Errors stop the file: a TIN with eight digits, a gross that does not add up, a date in the wrong year. Warnings do not: a tax-due figure that differs from the table may be right — an employee who joined from another employer carries that employer's compensation — so the tool shows the difference and leaves the call to you.</p>
+
+    <h2>Worked example (1604-C, taxable year 2025)</h2>
+    <p>One employee, with you all year:</p>
+    <pre><code>gross_compensation        520,000.00
+nontaxable_13th_month      40,000.00   (under the ₱90,000 ceiling)
+nontaxable_de_minimis      10,000.00
+nontaxable_contributions   18,000.00   (SSS, PhilHealth, Pag-IBIG)
+taxable_basic             452,000.00</code></pre>
+    <p>The tool adds the non-taxable parts (₱68,000.00) and the taxable parts (₱452,000.00) and confirms they make the gross. On ₱452,000.00 the 2023-onwards table gives ₱22,500.00 on the first ₱400,000.00 plus 20% of the ₱52,000.00 above it — <strong>₱32,900.00</strong>. Withholding of ₱30,150.00 for January to November and ₱2,750.00 in December adjusts to exactly that, so the row is clean. The file it writes, with the agent TIN 111-222-333 at head office in RDO 050:</p>
+    <pre><code>H1604C,111222333,0000,12/31/2025,050,"SARI SARI VENTURES INC"
+D1,1604C,111222333,0000,12/31/2025,1,123456789,0000,"DELA CRUZ","JUAN","SANTOS",01/01/2025,12/31/2025,520000.00,40000.00,10000.00,18000.00,0.00,68000.00,452000.00,0.00,0.00,452000.00,32900.00,30150.00,2750.00,0.00,32900.00,Y,N
+C1,1604C,111222333,0000,12/31/2025,520000.00,40000.00,10000.00,18000.00,0.00,68000.00,452000.00,0.00,0.00,452000.00,32900.00,30150.00,2750.00,0.00,32900.00</code></pre>
+    <p>saved as <code>1112223330000123120251604C.DAT</code>.</p>
+
+    <h2>The layout it writes</h2>
+    <p>One comma-separated record per line, CRLF line ends, names in upper case inside double quotes, amounts with two decimals and no thousands separator, dates as MM/DD/YYYY.</p>
+    <table class="breakdown">
+      <thead><tr><th>Record</th><th>Fields, in order</th></tr></thead>
+      <tbody>
+        <tr><td>H header</td><td>H + form, agent TIN, agent branch, return period (12/31/year), RDO code, agent name</td></tr>
+        <tr><td>D detail, 1604-C</td><td>D + schedule, form, agent TIN, branch, period, sequence, employee TIN, branch, last, first, middle name, employed from, to, gross, non-taxable 13th month, de minimis, contributions, other, total non-taxable, taxable basic, taxable 13th month, other, total taxable, tax due, withheld Jan–Nov, December, refunded, adjusted, substituted filing Y/N, minimum wage earner Y/N</td></tr>
+        <tr><td>D detail, 1604-E</td><td>D + schedule, form, agent TIN, branch, period, sequence, payee TIN, branch, registered name, last, first, middle name, ATC, rate %, income payment, tax withheld</td></tr>
+        <tr><td>C control</td><td>C + schedule, form, agent TIN, branch, period, then the sum of every amount column of that schedule</td></tr>
+      </tbody>
+    </table>
+    <p class="note">The BIR revises its Alphalist Data Entry module, and the field order above is this tool's implementation, not a copy of a BIR specification. It lives in one Go file (<code>internal/alphalist/dat.go</code>) so it can be adjusted. Always open the generated file in the BIR's Alphalist Data Entry &amp; Validation Module before you submit it. The branch-code width, the schedule number and the 13th month ceiling are settings, labelled <em>check current rules</em>.</p>
+
+    <h2>How to run it</h2>
+    <ol class="steps">
+      <li>Install Go 1.25 or later, then <code>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/bir-alphalist-dat-generator-1604</code> and <code>go build</code> inside it.</li>
+      <li>Run <code>./bir-alphalist-dat-generator-1604</code> and open <code>http://127.0.0.1:8080</code>. Enter your TIN, branch, RDO, name and year once; they are remembered in a local JSON file.</li>
+      <li>Download the CSV template for your form, fill it from your payroll, open or paste it, and press <em>Check the list</em>. Fix the errors, look at the warnings, download the .DAT.</li>
+      <li>Or from a script: <code>./bir-alphalist-dat-generator-1604 generate -form 1604E -csv payees.csv -tin 111-222-333 -rdo 050 -name "Sari Sari Ventures Inc" -year 2025 -out .</code> — exit code 0 written, 1 errors in the data.</li>
+    </ol>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It does not submit anything. There is no network code; you send the file through the BIR's own channels.</li>
+      <li>It does not compute payroll or decide what is taxable — it checks the split you give it adds up and reconciles.</li>
+      <li>It does not know which schedule number the current module expects for each list; you set it per row or as a default.</li>
+      <li>It does not carry a previous employer's figures as separate columns, nor 1604-E schedules of exempt payments with their own layouts.</li>
+      <li>It does not produce BIR Form 2316 or 2307 certificates, or the 1604-C/1604-E return itself.</li>
+    </ul>
+    <p>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>. MIT licence. Not tax advice.</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · MIT licence</span>
+    <a href="https://github.com/Sreenivas-Sadhu-Prabhakara/bir-alphalist-dat-generator-1604">Source on GitHub</a>
+  </div>
+</footer>
+<script src="assets/ui.js"></script>
+</body>
+</html>

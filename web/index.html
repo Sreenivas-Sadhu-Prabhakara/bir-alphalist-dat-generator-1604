@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>BIR Alphalist (.DAT) Generator — 1604-C/E · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Alphalist .DAT Generator <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your agent details are remembered"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Tax · Philippines</p>
+    <h1>Year-end alphalist .DAT for BIR Forms 1604-C and 1604-E</h1>
+    <p class="lede">Export your payroll or payee list to CSV, check every row against the rules the BIR validation module will apply, and download the .DAT file — without re-typing a single employee into the Alphalist Data Entry module.</p>
+    <div class="who">
+      <span class="pill">Employers and payors</span>
+      <span class="pill reg">BIR Form 1604-C · BIR Form 1604-E · NIRC s. 24(A)(2) as amended by RA 10963</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <div class="cols two">
+    <section class="card" aria-labelledby="agent-h">
+      <h2 id="agent-h">1 · Withholding agent</h2>
+      <div class="field">
+        <span class="lbl" id="form-lbl">Return</span>
+        <div class="seg" role="group" aria-labelledby="form-lbl" id="form-seg">
+          <button type="button" data-form="1604C" aria-pressed="true">1604-C · employees</button>
+          <button type="button" data-form="1604E" aria-pressed="false">1604-E · payees (EWT)</button>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="a-tin">TIN <span class="hint">nine digits</span></label>
+          <div class="inp"><input type="text" id="a-tin" inputmode="numeric" placeholder="123-456-789" autocomplete="off"></div>
+        </div>
+        <div class="field">
+          <label for="a-branch">Branch code <span class="hint">head office: 0</span></label>
+          <div class="inp"><input type="text" id="a-branch" inputmode="numeric" placeholder="0000" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="a-name">Registered name</label>
+        <div class="inp"><input type="text" id="a-name" autocomplete="organization"></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="a-rdo">RDO code</label>
+          <div class="inp"><input type="text" id="a-rdo" inputmode="numeric" placeholder="050" autocomplete="off"></div>
+        </div>
+        <div class="field">
+          <label for="a-year">Taxable year</label>
+          <div class="inp"><input type="number" id="a-year" min="2018" max="2100" step="1"></div>
+        </div>
+      </div>
+      <details class="assumptions">
+        <summary>Settings the BIR can change — check current rules</summary>
+        <div class="field">
+          <label for="p-width">Branch code digits in the DAT file</label>
+          <select id="p-width"><option>3</option><option selected>4</option><option>5</option></select>
+        </div>
+        <div class="field">
+          <label for="p-sched">Schedule for rows with a blank schedule column</label>
+          <div class="inp"><input type="number" id="p-sched" min="1" max="9" step="1"></div>
+        </div>
+        <div class="field">
+          <label for="p-ceiling">13th month &amp; other benefits exclusion ceiling <span class="hint">₱90,000 under TRAIN</span></label>
+          <div class="inp has-pre"><span class="pre">₱</span><input type="text" id="p-ceiling" inputmode="decimal"></div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="csv-h">
+      <h2 id="csv-h">2 · Your list</h2>
+      <p class="hint">One row per employee (1604-C) or per payee per ATC (1604-E). Column names follow the template; extra columns are ignored, blank tax figures are computed for you.</p>
+      <div class="btnrow tight">
+        <a class="btn ghost" id="template" href="api/template?form=1604C">Download the CSV template</a>
+        <label class="btn ghost file">Open a CSV file <input type="file" id="file" accept=".csv,text/csv"></label>
+      </div>
+      <div class="field">
+        <label for="csv">CSV text <span class="hint">or paste it here</span></label>
+        <textarea id="csv" rows="10" spellcheck="false" wrap="off"></textarea>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="button" id="check">Check the list</button>
+        <button class="btn ghost" type="button" id="download" disabled>Download the .DAT file</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card panel" id="results" hidden aria-labelledby="res-h">
+    <h2 id="res-h">3 · Result</h2>
+    <div class="counts" id="counts"></div>
+    <div id="issues"></div>
+    <h3 class="sub">Control totals by schedule</h3>
+    <div class="tablewrap"><table class="breakdown" id="totals"><thead></thead><tbody></tbody></table></div>
+    <h3 class="sub">Rows</h3>
+    <div class="tablewrap"><table class="breakdown" id="rows"><thead></thead><tbody></tbody></table></div>
+    <h3 class="sub" id="dat-h" hidden>The .DAT file</h3>
+    <pre id="dat" hidden></pre>
+    <p class="note">This tool checks the arithmetic and the format; it does not know your employees. A warning is something to look at, not a finding that the figure is wrong. Open the downloaded file in the BIR's own Alphalist Data Entry &amp; Validation Module before you submit it — the BIR revises the layout, and its validator is the final word.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · MIT licence · nothing leaves this computer</span>
+    <span>Not tax advice. Check figures against current BIR issuances.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

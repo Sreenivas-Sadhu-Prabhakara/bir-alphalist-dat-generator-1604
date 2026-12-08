@@ -1,0 +1,20 @@
+# the built binary
+/bir-alphalist-dat-generator-1604
+/bir-alphalist-dat-generator-1604.exe
+
+# the agent profile and any payroll — never commit them
+*-data.json
+*-data.json.tmp-*
+*.csv
+*.DAT
+*.dat
+
+# scratch
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
