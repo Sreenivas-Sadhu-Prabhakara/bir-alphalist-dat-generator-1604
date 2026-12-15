@@ -134,9 +134,6 @@ func Generate(req Request) (*alphalist.Result, error) {
 	if req.BranchWidth != 0 {
 		params.BranchWidth = req.BranchWidth
 	}
-	if req.DefaultSchedule != 0 {
-		params.DefaultSchedule = req.DefaultSchedule
-	}
 	if strings.TrimSpace(req.Ceiling) != "" {
 		c, err := alphalist.ParseAmount(req.Ceiling)
 		if err != nil || c <= 0 {
@@ -145,7 +142,7 @@ func Generate(req Request) (*alphalist.Result, error) {
 		params.ThirteenthMonthCeiling = c
 	}
 	a := req.Agent
-	agent := alphalist.Agent{TIN: a.TIN, Branch: a.Branch, RDO: a.RDO, Name: a.Name, Year: a.Year}
+	agent := alphalist.Agent{TIN: a.TIN, Branch: a.Branch, Name: a.Name, Year: a.Year}
 	return alphalist.Build(form, agent, params, strings.NewReader(req.CSV))
 }
 

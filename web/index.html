@@ -63,25 +63,15 @@
         <label for="a-name">Registered name</label>
         <div class="inp"><input type="text" id="a-name" autocomplete="organization"></div>
       </div>
-      <div class="row2">
-        <div class="field">
-          <label for="a-rdo">RDO code</label>
-          <div class="inp"><input type="text" id="a-rdo" inputmode="numeric" placeholder="050" autocomplete="off"></div>
-        </div>
-        <div class="field">
-          <label for="a-year">Taxable year</label>
-          <div class="inp"><input type="number" id="a-year" min="2018" max="2100" step="1"></div>
-        </div>
+      <div class="field">
+        <label for="a-year">Taxable year</label>
+        <div class="inp"><input type="number" id="a-year" min="2018" max="2100" step="1"></div>
       </div>
       <details class="assumptions">
         <summary>Settings the BIR can change — check current rules</summary>
         <div class="field">
-          <label for="p-width">Branch code digits in the DAT file</label>
+          <label for="p-width">Branch code digits in the DAT file <span class="hint">RMC 61-2024 Annex &ldquo;A&rdquo; gives four</span></label>
           <select id="p-width"><option>3</option><option selected>4</option><option>5</option></select>
-        </div>
-        <div class="field">
-          <label for="p-sched">Schedule for rows with a blank schedule column</label>
-          <div class="inp"><input type="number" id="p-sched" min="1" max="9" step="1"></div>
         </div>
         <div class="field">
           <label for="p-ceiling">13th month &amp; other benefits exclusion ceiling <span class="hint">₱90,000 under TRAIN</span></label>
@@ -118,7 +108,9 @@
     <div class="tablewrap"><table class="breakdown" id="rows"><thead></thead><tbody></tbody></table></div>
     <h3 class="sub" id="dat-h" hidden>The .DAT file</h3>
     <pre id="dat" hidden></pre>
-    <p class="note">This tool checks the arithmetic and the format; it does not know your employees. A warning is something to look at, not a finding that the figure is wrong. Open the downloaded file in the BIR's own Alphalist Data Entry &amp; Validation Module before you submit it — the BIR revises the layout, and its validator is the final word.</p>
+    <p class="note">This tool checks the arithmetic and the format; it does not know your employees. A warning is something to look at, not a finding that the figure is wrong. Open the downloaded file in the BIR's own Alphalist Data Entry &amp; Validation Module before you submit it — its validator is the final word.</p>
+    <p class="note"><strong>Where the layout comes from.</strong> The field order, the field count and the <code>D1</code>/<code>C1</code>/<code>D3</code>/<code>C3</code> markers are the BIR's published ones: <a href="https://bir-cdn.bir.gov.ph/BIR/pdf/RMC%20No.61-2024%20Annexes.xlsx">Revenue Memorandum Circular No. 61-2024, Annex &ldquo;A&rdquo;</a> of 13 May 2024, sheet &ldquo;FILE STRUCTURES&rdquo;. Validate against module <strong>version 7.4</strong> (RMC No. 15-2025, 25 February 2025) plus its ATC patch — that is the current module on <a href="https://www.bir.gov.ph/downloadables">bir.gov.ph/downloadables</a>, checked 15 December 2026. Writing the file is only part of the job: this tool fills <strong>1604-C Schedule 1</strong> and <strong>1604-E Schedule 3</strong> and leaves the official columns it does not collect — region number, nationality, employment status, reason of separation, any previous employer's figures, the PERA tax credit, and field 26 PRES_NONTAX_GROSS_COMP_INCOME, whose meaning the annex states two different ways — empty for you to fill in the BIR module. Minimum wage earners (Schedule 2) and payees exempt from withholding (Schedule 4) have their own layouts and are <em>not</em> written here.</p>
+    <p class="note">Validate this file in the BIR Alphalist Data Entry &amp; Validation Module, then submit it through the BIR eSubmission facility. Check the current submission address with your RDO or on bir.gov.ph &mdash; this tool does not link one, because it could not be confirmed from a BIR source.</p>
   </section>
 
 </main>

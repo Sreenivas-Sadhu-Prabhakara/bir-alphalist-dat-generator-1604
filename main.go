@@ -49,7 +49,7 @@ func main() {
 }
 
 func defaultProfile() Profile {
-	return Profile{Agent: AgentJSON{Year: time.Now().Year() - 1}, BranchWidth: 4, DefaultSchedule: 1, Ceiling: "90000.00"}
+	return Profile{Agent: AgentJSON{Year: time.Now().Year() - 1}, BranchWidth: 4, Ceiling: "90000.00"}
 }
 
 func run(addr, data string) error {
@@ -94,11 +94,9 @@ func generate(args []string, stdout io.Writer) (int, error) {
 	outDir := fl.String("out", ".", "directory to write the .DAT file into")
 	fl.StringVar(&req.Agent.TIN, "tin", "", "withholding agent's TIN")
 	fl.StringVar(&req.Agent.Branch, "branch", "", "withholding agent's branch code (head office: 0)")
-	fl.StringVar(&req.Agent.RDO, "rdo", "", "withholding agent's RDO code")
 	fl.StringVar(&req.Agent.Name, "name", "", "withholding agent's registered name")
 	fl.IntVar(&req.Agent.Year, "year", time.Now().Year()-1, "taxable year")
 	fl.IntVar(&req.BranchWidth, "branch-width", 4, "digits in a branch code in the DAT file (check current rules)")
-	fl.IntVar(&req.DefaultSchedule, "schedule", 1, "schedule number for rows whose schedule column is blank")
 	fl.StringVar(&req.Ceiling, "ceiling", "90000.00", "13th month and other benefits exclusion ceiling, pesos (check current rules)")
 	fl.SetOutput(stdout)
 	if err := fl.Parse(args); err != nil {

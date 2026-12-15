@@ -35,7 +35,7 @@ func post(t *testing.T, s *Server, path string, req Request) *httptest.ResponseR
 
 func goodRequest() Request {
 	return Request{
-		Profile: Profile{Agent: AgentJSON{TIN: "111-222-333", Branch: "0", RDO: "050", Name: "Sari Sari Ventures Inc", Year: 2025}},
+		Profile: Profile{Agent: AgentJSON{TIN: "111-222-333", Branch: "0", Name: "Sari Sari Ventures Inc", Year: 2025}},
 		Form:    "1604-E",
 		CSV:     alphalist.Template(alphalist.Form1604E),
 	}
@@ -54,7 +54,7 @@ func TestCheckAndDownload(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Result.Errors != 0 || !strings.HasPrefix(got.DAT, "H1604E,111222333,0000,12/31/2025,050,") {
+	if got.Result.Errors != 0 || !strings.HasPrefix(got.DAT, "H1604E,111222333,0000,12/31/2025\r\nD3,1604E,") {
 		t.Errorf("check result %+v dat %q", got.Result.Issues, got.DAT)
 	}
 	saved, err := os.ReadFile(dataPath)
@@ -116,7 +116,7 @@ func TestGenerateCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out strings.Builder
-	code, err := generate([]string{"-form", "1604C", "-csv", in, "-out", dir, "-tin", "111222333", "-rdo", "50", "-name", "Sari Sari", "-year", "2025"}, &out)
+	code, err := generate([]string{"-form", "1604C", "-csv", in, "-out", dir, "-tin", "111222333", "-name", "Sari Sari", "-year", "2025"}, &out)
 	if err != nil || code != 0 {
 		t.Fatalf("generate: %d %v\n%s", code, err, out.String())
 	}

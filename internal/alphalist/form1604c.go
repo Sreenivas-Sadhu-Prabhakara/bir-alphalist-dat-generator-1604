@@ -72,6 +72,10 @@ func (r *Result) addEmployee(line int, row cells) {
 			"non-taxable 13th month and other benefits %s is over the %s ceiling; the excess %s belongs in taxable_13th_month",
 			e.NT13th.Peso(), ceiling.Peso(), (e.NT13th - ceiling).Peso())
 	}
+	if e.MWE {
+		r.add(line, "minimum_wage_earner", Error,
+			"a minimum wage earner belongs in 1604-C Schedule 2, which RMC No. 61-2024 Annex \"A\" lays out as its own 59-field record with holiday, overtime, night-shift and hazard pay columns; this tool writes Schedule 1 only — enter minimum wage earners in the BIR's Alphalist Data Entry module")
+	}
 	if e.MWE && e.TXBasic > 0 {
 		r.add(line, "taxable_basic", Warning,
 			"marked as a minimum wage earner but has taxable basic salary %s; a minimum wage earner's statutory minimum wage is exempt", e.TXBasic.Peso())
@@ -108,24 +112,74 @@ func (r *Result) addEmployee(line int, row cells) {
 	r.Employees = append(r.Employees, e)
 }
 
-// employeeAmounts is the order of the amount columns on a 1604-C detail line
-// and in its control record. Change it here and both stay in step.
+// employeeAmounts is the money part of a 1604-C C1 control record: fields 6 to
+// 36 of "1604C - SCHEDULE 1 / Controls" in RMC No. 61-2024 Annex "A". The
+// columns this tool does not collect are zero here exactly as they are zero on
+// the detail line in dat.go, so the control always totals the details it sits
+// under. Keep this list and detail1604C in step.
 func employeeAmounts(e Employee) []Centavos {
 	return []Centavos{
-		e.Gross,
-		e.NT13th, e.NTDeMinimis, e.NTContrib, e.NTOther, e.NTTotal,
-		e.TXBasic, e.TX13th, e.TXOther, e.TXTotal,
-		e.TaxDue, e.WHJanNov, e.WHDec, e.Refunded, e.WHAdjusted,
+		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // 6-16 PREV_* — a previous employer's figures are not collected
+		0,             // 17 PRES_NONTAX_GROSS_COMP_INCOME — left at zero, see dat.go
+		0,             // 18 NONTAX_BASIC_SAL — minimum wage earners are Schedule 2
+		e.NT13th,      // 19 PRES_NONTAX_13TH_MONTH
+		e.NTDeMinimis, // 20 PRES_NONTAX_DE_MINIMIS
+		e.NTContrib,   // 21 PRES_NONTAX_SSS_ETC
+		e.NTOther,     // 22 PRES_NONTAX_SALARIES
+		e.NTTotal,     // 23 PRES_TOTAL_NONTAX_COMP_INCOME
+		e.TXBasic,     // 24 TAX_BASIC_SAL
+		e.TX13th,      // 25 PRES_TAXABLE_13TH_MONTH
+		e.TXOther,     // 26 PRES_TAXABLE_SALARIES
+		e.TXTotal,     // 27 PRES_TOTAL_COMP
+		e.Gross,       // 28 GROSS_COMP_INCOME
+		e.TXTotal,     // 29 NET_TAXABLE_COMP_INCOME
+		e.TaxDue,      // 30 TAX_DUE
+		0,             // 31 PREV_TAX_WTHLD — not collected
+		e.WHJanNov,    // 32 PRES_TAX_WTHLD
+		e.WHDec,       // 33 AMT_WTHLD_DEC
+		e.Refunded,    // 34 OVER_WTHLD
+		e.WHAdjusted,  // 35 ACTUAL_AMT_WTHLD
+		0,             // 36 TAX_CREDIT_PERA — not collected
 	}
 }
 
-// EmployeeAmountNames labels employeeAmounts for people and for the docs.
+// EmployeeAmountNames labels employeeAmounts for people, in the official order
+// and with the official field number, so a total can be read against Annex "A"
+// and against the BIR module's own screen.
 var EmployeeAmountNames = []string{
-	"gross compensation",
-	"non-taxable 13th month & other benefits", "non-taxable de minimis", "non-taxable SSS/GSIS/PHIC/HDMF & union dues", "non-taxable other compensation", "total non-taxable",
-	"taxable basic salary", "taxable 13th month & other benefits", "taxable other compensation", "total taxable",
-	"tax due", "withheld Jan–Nov", "withheld December", "over-withheld refunded", "withheld as adjusted",
+	"6 previous employer: gross compensation income",
+	"7 previous employer: basic/statutory minimum wage",
+	"8 previous employer: non-taxable 13th month & other benefits",
+	"9 previous employer: non-taxable de minimis",
+	"10 previous employer: non-taxable SSS/GSIS/PAGIBIG & union dues",
+	"11 previous employer: non-taxable salaries & other compensation",
+	"12 previous employer: total non-taxable",
+	"13 previous employer: taxable basic salary",
+	"14 previous employer: taxable 13th month & other benefits",
+	"15 previous employer: taxable salaries & other compensation",
+	"16 previous employer: total taxable",
+	"17 non-taxable gross compensation income",
+	"18 non-taxable basic salary",
+	"19 non-taxable 13th month & other benefits",
+	"20 non-taxable de minimis",
+	"21 non-taxable SSS/GSIS/PHIC/HDMF & union dues",
+	"22 non-taxable salaries & other compensation",
+	"23 total non-taxable",
+	"24 taxable basic salary",
+	"25 taxable 13th month & other benefits",
+	"26 taxable salaries & other compensation",
+	"27 total taxable compensation income",
+	"28 gross compensation income",
+	"29 net taxable compensation income",
+	"30 tax due",
+	"31 withheld by previous employer",
+	"32 withheld by present employer (Jan–Nov)",
+	"33 withheld and paid in December",
+	"34 over-withheld refunded",
+	"35 actual amount withheld",
+	"36 5% tax credit (PERA Act of 2008)",
 }
 
-// PayeeAmountNames labels the 1604-E control-record sums.
-var PayeeAmountNames = []string{"income payments", "tax withheld"}
+// PayeeAmountNames labels the 1604-E C3 control record, whose only money
+// column is field 6, ACTUAL_AMT_WTHLD.
+var PayeeAmountNames = []string{"6 total tax withheld"}

@@ -63,11 +63,10 @@
       form: form,
       csv: byId("csv").value,
       agent: {
-        tin: byId("a-tin").value, branch: byId("a-branch").value, rdo: byId("a-rdo").value,
+        tin: byId("a-tin").value, branch: byId("a-branch").value,
         name: byId("a-name").value, year: parseInt(byId("a-year").value, 10) || 0
       },
       branchWidth: parseInt(byId("p-width").value, 10),
-      defaultSchedule: parseInt(byId("p-sched").value, 10) || 1,
       thirteenthMonthCeiling: byId("p-ceiling").value
     };
   }
@@ -189,11 +188,9 @@
       var p = s.profile, a = p.agent || {};
       byId("a-tin").value = a.tin || "";
       byId("a-branch").value = a.branch || "";
-      byId("a-rdo").value = a.rdo || "";
       byId("a-name").value = a.name || "";
       byId("a-year").value = a.year || "";
       byId("p-width").value = String(p.branchWidth || 4);
-      byId("p-sched").value = String(p.defaultSchedule || 1);
       byId("p-ceiling").value = p.thirteenthMonthCeiling || "90000.00";
     }).catch(function (e) { flash("Could not load: " + e.message, "bad"); });
   }

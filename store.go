@@ -14,17 +14,15 @@ import (
 // own details and the settings. Payroll and payee rows are never stored — they
 // are read from the CSV each time and forgotten.
 type Profile struct {
-	Agent           AgentJSON `json:"agent"`
-	BranchWidth     int       `json:"branchWidth"`
-	DefaultSchedule int       `json:"defaultSchedule"`
-	Ceiling         string    `json:"thirteenthMonthCeiling"`
+	Agent       AgentJSON `json:"agent"`
+	BranchWidth int       `json:"branchWidth"`
+	Ceiling     string    `json:"thirteenthMonthCeiling"`
 }
 
 // AgentJSON mirrors alphalist.Agent for the data file and the API.
 type AgentJSON struct {
 	TIN    string `json:"tin"`
 	Branch string `json:"branch"`
-	RDO    string `json:"rdo"`
 	Name   string `json:"name"`
 	Year   int    `json:"year"`
 }

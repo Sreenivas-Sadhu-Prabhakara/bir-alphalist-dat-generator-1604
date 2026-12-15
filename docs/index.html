@@ -53,39 +53,61 @@ nontaxable_13th_month      40,000.00   (under the ₱90,000 ceiling)
 nontaxable_de_minimis      10,000.00
 nontaxable_contributions   18,000.00   (SSS, PhilHealth, Pag-IBIG)
 taxable_basic             452,000.00</code></pre>
-    <p>The tool adds the non-taxable parts (₱68,000.00) and the taxable parts (₱452,000.00) and confirms they make the gross. On ₱452,000.00 the 2023-onwards table gives ₱22,500.00 on the first ₱400,000.00 plus 20% of the ₱52,000.00 above it — <strong>₱32,900.00</strong>. Withholding of ₱30,150.00 for January to November and ₱2,750.00 in December adjusts to exactly that, so the row is clean. The file it writes, with the agent TIN 111-222-333 at head office in RDO 050:</p>
-    <pre><code>H1604C,111222333,0000,12/31/2025,050,"SARI SARI VENTURES INC"
-D1,1604C,111222333,0000,12/31/2025,1,123456789,0000,"DELA CRUZ","JUAN","SANTOS",01/01/2025,12/31/2025,520000.00,40000.00,10000.00,18000.00,0.00,68000.00,452000.00,0.00,0.00,452000.00,32900.00,30150.00,2750.00,0.00,32900.00,Y,N
-C1,1604C,111222333,0000,12/31/2025,520000.00,40000.00,10000.00,18000.00,0.00,68000.00,452000.00,0.00,0.00,452000.00,32900.00,30150.00,2750.00,0.00,32900.00</code></pre>
+    <p>The tool adds the non-taxable parts (₱68,000.00) and the taxable parts (₱452,000.00) and confirms they make the gross. On ₱452,000.00 the 2023-onwards table gives ₱22,500.00 on the first ₱400,000.00 plus 20% of the ₱52,000.00 above it — <strong>₱32,900.00</strong>. Withholding of ₱30,150.00 for January to November and ₱2,750.00 in December adjusts to exactly that, so the row is clean. The file it writes, for the agent TIN 111-222-333 at head office — a four-field header, a 49-field detail record and a 36-field control record, the lengths RMC No. 61-2024 Annex &ldquo;A&rdquo; prescribes:</p>
+    <pre><code>H1604C,111222333,0000,12/31/2025
+D1,1604C,111222333,0000,12/31/2025,1,123456789,0000,"DELA CRUZ","JUAN","SANTOS",,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,01/01/2025,12/31/2025,0.00,0.00,40000.00,10000.00,18000.00,0.00,68000.00,452000.00,0.00,0.00,452000.00,520000.00,452000.00,32900.00,0.00,30150.00,2750.00,0.00,32900.00,,,,Y,0.00
+C1,1604C,111222333,0000,12/31/2025,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,40000.00,10000.00,18000.00,0.00,68000.00,452000.00,0.00,0.00,452000.00,520000.00,452000.00,32900.00,0.00,30150.00,2750.00,0.00,32900.00,0.00</code></pre>
+    <p>The empty columns are real columns of the official record that this tool does not collect — they are listed below.</p>
     <p>saved as <code>1112223330000123120251604C.DAT</code>.</p>
 
-    <h2>The layout it writes</h2>
-    <p>One comma-separated record per line, CRLF line ends, names in upper case inside double quotes, amounts with two decimals and no thousands separator, dates as MM/DD/YYYY.</p>
+    <h2>The layout it writes, and where the layout comes from</h2>
+    <p>The field order, the field count and the literal markers in field 1 are the BIR's published ones. They are not this tool's invention. The source is <strong>Revenue Memorandum Circular No. 61-2024</strong> of 13 May 2024, <strong>Annex &ldquo;A&rdquo;</strong>, which the BIR publishes as the sheet &ldquo;FILE STRUCTURES&rdquo; of <a href="https://bir-cdn.bir.gov.ph/BIR/pdf/RMC%20No.61-2024%20Annexes.xlsx">RMC No.61-2024 Annexes.xlsx</a>; the file name is Annex &ldquo;B&rdquo; of the same circular. Validate the output against <strong>Alphalist Data Entry and Validation Module version 7.4</strong> (RMC No. 15-2025, 25 February 2025) and its ATC patch — the current module on <a href="https://www.bir.gov.ph/downloadables">bir.gov.ph/downloadables</a>, checked 15 December 2026. The BIR's download page now links RMC No. 15-2025 as the file-structure reference, but that circular's Annex &ldquo;A&rdquo; revises the SAWT layout only, so the 1604 layouts in RMC No. 61-2024 still govern.</p>
     <table class="breakdown">
-      <thead><tr><th>Record</th><th>Fields, in order</th></tr></thead>
+      <thead><tr><th>Record</th><th>Fields</th><th>Field 1 to 6</th></tr></thead>
       <tbody>
-        <tr><td>H header</td><td>H + form, agent TIN, agent branch, return period (12/31/year), RDO code, agent name</td></tr>
-        <tr><td>D detail, 1604-C</td><td>D + schedule, form, agent TIN, branch, period, sequence, employee TIN, branch, last, first, middle name, employed from, to, gross, non-taxable 13th month, de minimis, contributions, other, total non-taxable, taxable basic, taxable 13th month, other, total taxable, tax due, withheld Jan–Nov, December, refunded, adjusted, substituted filing Y/N, minimum wage earner Y/N</td></tr>
-        <tr><td>D detail, 1604-E</td><td>D + schedule, form, agent TIN, branch, period, sequence, payee TIN, branch, registered name, last, first, middle name, ATC, rate %, income payment, tax withheld</td></tr>
-        <tr><td>C control</td><td>C + schedule, form, agent TIN, branch, period, then the sum of every amount column of that schedule</td></tr>
+        <tr><td>Header, both forms</td><td>4</td><td>FTYPE_CODE (<code>H1604C</code> / <code>H1604E</code>), TIN, BRANCH_CODE, RETRN_PERIOD — <strong>no RDO code, no registered name</strong></td></tr>
+        <tr><td>1604-C Schedule 1 detail</td><td>49</td><td><code>D1</code>, <code>1604C</code>, agent TIN, agent branch, period, sequence, then the employee</td></tr>
+        <tr><td>1604-C Schedule 1 control</td><td>36</td><td><code>C1</code>, <code>1604C</code>, agent TIN, agent branch, period, then 31 totals</td></tr>
+        <tr><td>1604-E Schedule 3 detail</td><td>16</td><td><code>D3</code>, <code>1604E</code>, agent TIN, agent branch, period, sequence, then the payee — <strong>income payment before tax rate</strong></td></tr>
+        <tr><td>1604-E Schedule 3 control</td><td>6</td><td><code>C3</code>, <code>1604E</code>, agent TIN, agent branch, period, total tax withheld</td></tr>
       </tbody>
     </table>
-    <p class="note">The BIR revises its Alphalist Data Entry module, and the field order above is this tool's implementation, not a copy of a BIR specification. It lives in one Go file (<code>internal/alphalist/dat.go</code>) so it can be adjusted. Always open the generated file in the BIR's Alphalist Data Entry &amp; Validation Module before you submit it. The branch-code width, the schedule number and the 13th month ceiling are settings, labelled <em>check current rules</em>.</p>
+    <p>Each schedule has its own layout, so the tool writes only the two it holds the data for: 1604-C <strong>Schedule 1</strong> (employees, BIR Form 2316) and 1604-E <strong>Schedule 3</strong> (payees subject to expanded withholding, BIR Form 2307). Schedule 2 (minimum wage earners, 59 fields) and Schedule 4 (payees exempt from withholding, 14 fields) are refused with a message rather than written in the wrong shape.</p>
+    <p>No annex states how the file is physically written. That comes from the generator inside the BIR's own module version 7.4: one record per line, fields joined with a comma, CRLF line ends, plain ASCII, no escaping, double quotes around the four name columns only — an empty name is written as nothing between two commas — amounts with two decimals and no thousands separator, dates MM/DD/YYYY.</p>
+
+    <h2>Official columns it leaves empty</h2>
+    <p>It writes them the way the BIR module writes a field left empty — <code>0.00</code> for an amount, nothing for text — so the record is the right length. Fill them in the BIR module if they apply to you.</p>
+    <table class="breakdown">
+      <thead><tr><th>Field</th><th>Column</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>12</td><td>REGION_NUM</td><td>not collected</td></tr>
+        <tr><td>13–23</td><td>the eleven PREV_* columns</td><td>a previous employer's figures are not collected</td></tr>
+        <tr><td>26</td><td>PRES_NONTAX_GROSS_COMP_INCOME</td><td>the annex contradicts itself — see below</td></tr>
+        <tr><td>27</td><td>NONTAX_BASIC_SAL</td><td>a minimum wage earner's exempt wage belongs in Schedule 2</td></tr>
+        <tr><td>40</td><td>PREV_TAX_WTHLD</td><td>not collected</td></tr>
+        <tr><td>45</td><td>NATIONALITY</td><td>not collected</td></tr>
+        <tr><td>46</td><td>EMPLOYMENT_STATUS</td><td>list of values (R, S, C, P, CP, AL) — not collected</td></tr>
+        <tr><td>47</td><td>REASON_SEPARATION</td><td>list of values (NA, T, TR, R, D) — not collected</td></tr>
+        <tr><td>49</td><td>TAX_CREDIT_PERA</td><td>not collected</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Field 26 is left at zero on purpose. Annex &ldquo;A&rdquo; names it PRES_NONTAX_GROSS_COMP_INCOME and describes it as &ldquo;Non-Taxable Gross Compensation Income from present employer&rdquo;, but describes the matching previous-employer column (field 13, PREV_NONTAX_GROSS_COMP_INCOME) as plain &ldquo;Gross Compensation Income Previous&rdquo;. Either reading duplicates a column that is already unambiguous — field 32 carries the total non-taxable, field 37 the gross — so this tool guesses neither. <em>Check current rules</em> and set it in the BIR module if your situation needs it.</p>
+    <p class="note">The layout lives in one Go file (<code>internal/alphalist/dat.go</code>, with the control-record order in <code>employeeAmounts</code> in <code>form1604c.go</code>) so a later circular can be followed in one edit. Always open the generated file in the BIR's Alphalist Data Entry &amp; Validation Module before you submit it — its validator is the final word, and nobody has run this tool's output through it on Windows. The branch-code width and the 13th month ceiling are settings, labelled <em>check current rules</em>; the schedule number is not a setting, because it decides the layout.</p>
 
     <h2>How to run it</h2>
     <ol class="steps">
       <li>Install Go 1.25 or later, then <code>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/bir-alphalist-dat-generator-1604</code> and <code>go build</code> inside it.</li>
-      <li>Run <code>./bir-alphalist-dat-generator-1604</code> and open <code>http://127.0.0.1:8080</code>. Enter your TIN, branch, RDO, name and year once; they are remembered in a local JSON file.</li>
+      <li>Run <code>./bir-alphalist-dat-generator-1604</code> and open <code>http://127.0.0.1:8080</code>. Enter your TIN, branch, name and year once; they are remembered in a local JSON file.</li>
       <li>Download the CSV template for your form, fill it from your payroll, open or paste it, and press <em>Check the list</em>. Fix the errors, look at the warnings, download the .DAT.</li>
-      <li>Or from a script: <code>./bir-alphalist-dat-generator-1604 generate -form 1604E -csv payees.csv -tin 111-222-333 -rdo 050 -name "Sari Sari Ventures Inc" -year 2025 -out .</code> — exit code 0 written, 1 errors in the data.</li>
+      <li>Or from a script: <code>./bir-alphalist-dat-generator-1604 generate -form 1604E -csv payees.csv -tin 111-222-333 -name "Sari Sari Ventures Inc" -year 2025 -out .</code> — exit code 0 written, 1 errors in the data.</li>
     </ol>
 
     <h2>What it does not do</h2>
     <ul>
-      <li>It does not submit anything. There is no network code; you send the file through the BIR's own channels.</li>
+      <li>It does not submit anything. There is no network code. Validate the file in the BIR Alphalist Data Entry &amp; Validation Module, then submit it through the BIR eSubmission facility; check the current submission address with your RDO or on bir.gov.ph, because none could be confirmed from a BIR source and this tool will not print a guess.</li>
       <li>It does not compute payroll or decide what is taxable — it checks the split you give it adds up and reconciles.</li>
-      <li>It does not know which schedule number the current module expects for each list; you set it per row or as a default.</li>
-      <li>It does not carry a previous employer's figures as separate columns, nor 1604-E schedules of exempt payments with their own layouts.</li>
+      <li>It does not write 1604-C Schedule 2 (minimum wage earners) or 1604-E Schedule 4 (payees exempt from withholding tax); those are separate records in the official layout and it says so rather than guessing.</li>
+      <li>It does not carry a previous employer's figures, a region number, a nationality, an employment status or a reason of separation — the official columns for those are written empty.</li>
       <li>It does not produce BIR Form 2316 or 2307 certificates, or the 1604-C/1604-E return itself.</li>
     </ul>
     <p>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>. MIT licence. Not tax advice.</p>

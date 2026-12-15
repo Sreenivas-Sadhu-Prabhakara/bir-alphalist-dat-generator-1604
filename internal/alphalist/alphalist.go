@@ -31,30 +31,31 @@ func ParseForm(s string) (Form, error) {
 	return "", fmt.Errorf("form %q is neither 1604-C nor 1604-E", s)
 }
 
-// Agent is the withholding agent filing the return.
+// Agent is the withholding agent filing the return. The registered name is
+// checked and reported but is not written to the DAT file: the annual
+// alphalist header carries only the TIN, the branch code and the return period.
 type Agent struct {
 	TIN    string `json:"tin"`
 	Branch string `json:"branch"`
-	RDO    string `json:"rdo"`
 	Name   string `json:"name"`
 	Year   int    `json:"year"`
 }
 
 // Params are the settings the BIR can change. Each has a default the tool
-// ships with and is shown to the owner as "check current rules".
+// ships with and is shown to the owner as "check current rules". The schedule
+// number is not among them: RMC No. 61-2024 Annex "A" gives each schedule its
+// own field layout, so it follows from the form (see Schedule).
 type Params struct {
 	// BranchWidth is how many digits a branch code takes in the DAT file.
 	BranchWidth int `json:"branchWidth"`
 	// ThirteenthMonthCeiling is the most of the 13th month pay and other
 	// benefits that is excluded from gross income (₱90,000 under TRAIN).
 	ThirteenthMonthCeiling Centavos `json:"thirteenthMonthCeiling"`
-	// DefaultSchedule is used for any row whose schedule column is blank.
-	DefaultSchedule int `json:"defaultSchedule"`
 }
 
 // DefaultParams are the values the tool ships with.
 func DefaultParams() Params {
-	return Params{BranchWidth: 4, ThirteenthMonthCeiling: 90_000 * peso, DefaultSchedule: 1}
+	return Params{BranchWidth: 4, ThirteenthMonthCeiling: 90_000 * peso}
 }
 
 // Level says whether an issue stops the file being written.
@@ -185,7 +186,7 @@ var required = map[Form][]string{
 func Template(f Form) string {
 	example := map[Form]string{
 		Form1604C: "1,123-456-789,0000,DELA CRUZ,JUAN,SANTOS,2025-01-01,2025-12-31,520000.00,40000.00,10000.00,18000.00,0,452000.00,0,0,32900.00,30150.00,2750.00,0,Y,N",
-		Form1604E: "1,987-654-321,0000,ACME TRADING INC,,,,WC158,1,150000.00,1500.00",
+		Form1604E: "3,987-654-321,0000,ACME TRADING INC,,,,WC158,1,150000.00,1500.00",
 	}
 	return strings.Join(Columns[f], ",") + "\r\n" + example[f] + "\r\n"
 }
@@ -196,9 +197,6 @@ func Template(f Form) string {
 func Build(form Form, agent Agent, params Params, in io.Reader) (*Result, error) {
 	if params.BranchWidth < 3 || params.BranchWidth > 5 {
 		return nil, fmt.Errorf("branch code width %d: use 3, 4 or 5", params.BranchWidth)
-	}
-	if params.DefaultSchedule < 1 || params.DefaultSchedule > 9 {
-		return nil, fmt.Errorf("default schedule %d: use 1 to 9", params.DefaultSchedule)
 	}
 	r := &Result{Form: form, Agent: agent, Params: params, Issues: []Issue{}, Totals: []Totals{}}
 	r.checkAgent()
@@ -303,13 +301,10 @@ func (r *Result) checkAgent() {
 	} else {
 		a.Branch = b
 	}
-	a.RDO = strings.TrimSpace(a.RDO)
-	if a.RDO != "" && (!allDigits(a.RDO) || len(a.RDO) > 3) {
-		r.add(0, "agent.rdo", Error, "RDO code %q should be up to three digits, for example 050", a.RDO)
-	} else if a.RDO != "" {
-		a.RDO = strings.Repeat("0", 3-len(a.RDO)) + a.RDO
-	} else {
-		r.add(0, "agent.rdo", Warning, "no RDO code entered; the header carries it blank")
+	if r.Params.BranchWidth != 4 {
+		r.add(0, "params.branchWidth", Warning,
+			"branch codes are being written %d digits wide; RMC No. 61-2024 Annex \"A\" gives BRANCH_CODE as four digits and the BIR module writes four — check current rules",
+			r.Params.BranchWidth)
 	}
 	if name, changes, err := CleanName(a.Name); err != nil {
 		r.add(0, "agent.name", Error, "withholding agent name: %v", err)
@@ -341,17 +336,19 @@ func (r *Result) amount(line int, row cells, field string) Centavos {
 	return v
 }
 
+// schedule checks a row's schedule column against the one schedule this tool
+// writes for the form. The number is not a free choice: it is field 1 of every
+// detail record and it decides how many fields follow.
 func (r *Result) schedule(line int, row cells) int {
-	s := row.get("schedule")
-	if s == "" {
-		return r.Params.DefaultSchedule
+	want := Schedule(r.Form)
+	switch s := row.get("schedule"); {
+	case s == "", s == strconv.Itoa(want):
+	default:
+		r.add(line, "schedule", Error,
+			"schedule %q is not one this tool writes. RMC No. 61-2024 Annex \"A\" gives every schedule its own field layout: %s. Leave the column blank or enter %d, and put the rest into the BIR's Alphalist Data Entry module",
+			s, officialSchedules[r.Form], want)
 	}
-	n, err := strconv.Atoi(s)
-	if err != nil || n < 1 || n > 9 {
-		r.add(line, "schedule", Error, "schedule %q should be a number from 1 to 9", s)
-		return r.Params.DefaultSchedule
-	}
-	return n
+	return want
 }
 
 func (r *Result) party(line int, row cells) (tin, branch string) {
@@ -424,10 +421,10 @@ func (r *Result) total() {
 		}
 	}
 	for _, p := range r.Payees {
-		t := get(p.Schedule, 2)
+		// C3 carries one money column, ACTUAL_AMT_WTHLD.
+		t := get(p.Schedule, 1)
 		t.Rows++
-		t.Sums[0] += p.Income
-		t.Sums[1] += p.Withheld
+		t.Sums[0] += p.Withheld
 	}
 	for _, t := range by {
 		r.Totals = append(r.Totals, *t)

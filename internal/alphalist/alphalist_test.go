@@ -7,7 +7,7 @@ import (
 )
 
 func agent() Agent {
-	return Agent{TIN: "111-222-333", Branch: "0", RDO: "50", Name: "Sari-Sari Ventures, Inc.", Year: 2025}
+	return Agent{TIN: "111-222-333", Branch: "0", Name: "Sari-Sari Ventures, Inc.", Year: 2025}
 }
 
 func build(t *testing.T, form Form, csv string) *Result {
@@ -53,15 +53,16 @@ func TestTemplatesBuildCleanly(t *testing.T) {
 
 func Test1604CGolden(t *testing.T) {
 	csv := Template(Form1604C) +
-		"2,444555666,,Reyes,Ana,,03/16/2025,2025-08-31,150000,12500,,6000,,131500,,,,,,,N,Y\r\n"
+		"1,444555666,,Reyes,Ana,,03/16/2025,2025-08-31,150000,12500,,6000,,131500,,,,,,,N,N\r\n"
 	r := build(t, Form1604C, csv)
 	got := dat(t, r)
+	// Field for field, RMC No. 61-2024 Annex "A", 1604C - SCHEDULE 1:
+	// a 4-field header, 49-field details, a 36-field control.
 	want := strings.Join([]string{
-		`H1604C,111222333,0000,12/31/2025,050,"SARI-SARI VENTURES INC."`,
-		`D1,1604C,111222333,0000,12/31/2025,1,123456789,0000,"DELA CRUZ","JUAN","SANTOS",01/01/2025,12/31/2025,520000.00,40000.00,10000.00,18000.00,0.00,68000.00,452000.00,0.00,0.00,452000.00,32900.00,30150.00,2750.00,0.00,32900.00,Y,N`,
-		`C1,1604C,111222333,0000,12/31/2025,520000.00,40000.00,10000.00,18000.00,0.00,68000.00,452000.00,0.00,0.00,452000.00,32900.00,30150.00,2750.00,0.00,32900.00`,
-		`D2,1604C,111222333,0000,12/31/2025,1,444555666,0000,"REYES","ANA","",03/16/2025,08/31/2025,150000.00,12500.00,0.00,6000.00,0.00,18500.00,131500.00,0.00,0.00,131500.00,0.00,0.00,0.00,0.00,0.00,N,Y`,
-		`C2,1604C,111222333,0000,12/31/2025,150000.00,12500.00,0.00,6000.00,0.00,18500.00,131500.00,0.00,0.00,131500.00,0.00,0.00,0.00,0.00,0.00`,
+		`H1604C,111222333,0000,12/31/2025`,
+		`D1,1604C,111222333,0000,12/31/2025,1,123456789,0000,"DELA CRUZ","JUAN","SANTOS",,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,01/01/2025,12/31/2025,0.00,0.00,40000.00,10000.00,18000.00,0.00,68000.00,452000.00,0.00,0.00,452000.00,520000.00,452000.00,32900.00,0.00,30150.00,2750.00,0.00,32900.00,,,,Y,0.00`,
+		`D1,1604C,111222333,0000,12/31/2025,2,444555666,0000,"REYES","ANA",,,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,03/16/2025,08/31/2025,0.00,0.00,12500.00,0.00,6000.00,0.00,18500.00,131500.00,0.00,0.00,131500.00,150000.00,131500.00,0.00,0.00,0.00,0.00,0.00,0.00,,,,N,0.00`,
+		`C1,1604C,111222333,0000,12/31/2025,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,52500.00,10000.00,24000.00,0.00,86500.00,583500.00,0.00,0.00,583500.00,670000.00,583500.00,32900.00,0.00,30150.00,2750.00,0.00,32900.00,0.00`,
 	}, "\r\n") + "\r\n"
 	if got != want {
 		t.Errorf("DAT mismatch\n got:\n%s\nwant:\n%s", got, want)
@@ -69,8 +70,8 @@ func Test1604CGolden(t *testing.T) {
 	if r.FileName != "111222333000012312025"+"1604C.DAT" {
 		t.Errorf("file name %s", r.FileName)
 	}
-	// Ana is an MWE with taxable basic, which earns one warning.
-	if w := levels(r, Warning); len(w) != 2 {
+	// the only warning is the agent name losing its comma
+	if w := levels(r, Warning); len(w) != 1 {
 		t.Errorf("warnings: %v", w)
 	}
 }
@@ -82,12 +83,15 @@ func Test1604EGolden(t *testing.T) {
 		"555666777,Big Hardware,,,wc158,1,12345,123.45\n"
 	r := build(t, Form1604E, csv)
 	got := dat(t, r)
+	// Field for field, RMC No. 61-2024 Annex "A", 1604E - SCHEDULE 3: D3 not
+	// D1, INCOME_PAYMENT before TAX_RATE, the rate to the mask 9(2).99, and a
+	// control carrying only the tax-withheld total.
 	want := strings.Join([]string{
-		`H1604E,111222333,0000,12/31/2025,050,"SARI-SARI VENTURES INC."`,
-		`D1,1604E,111222333,0000,12/31/2025,1,987654321,0002,"ACME TRADING INC","","","",WC158,1,150000.00,1500.00`,
-		`D1,1604E,111222333,0000,12/31/2025,2,222333444,0000,"","SANTOS","MARIA","",WI010,5,80000.00,4000.00`,
-		`D1,1604E,111222333,0000,12/31/2025,3,555666777,0000,"BIG HARDWARE","","","",WC158,1,12345.00,123.45`,
-		`C1,1604E,111222333,0000,12/31/2025,242345.00,5623.45`,
+		`H1604E,111222333,0000,12/31/2025`,
+		`D3,1604E,111222333,0000,12/31/2025,1,987654321,0002,"ACME TRADING INC",,,,WC158,150000.00,1.00,1500.00`,
+		`D3,1604E,111222333,0000,12/31/2025,2,222333444,0000,,"SANTOS","MARIA",,WI010,80000.00,5.00,4000.00`,
+		`D3,1604E,111222333,0000,12/31/2025,3,555666777,0000,"BIG HARDWARE",,,,WC158,12345.00,1.00,123.45`,
+		`C3,1604E,111222333,0000,12/31/2025,5623.45`,
 	}, "\r\n") + "\r\n"
 	if got != want {
 		t.Errorf("DAT mismatch\n got:\n%s\nwant:\n%s", got, want)
@@ -155,13 +159,14 @@ func TestDuplicatesAndAgent(t *testing.T) {
 	if r.Errors != 1 || r.Issues[len(r.Issues)-1].Line != 3 {
 		t.Errorf("duplicate TIN: %+v", r.Issues)
 	}
-	// same employee in another schedule is allowed
-	r = build(t, Form1604C, head+row+"2"+row[1:])
-	if !r.OK() {
-		t.Errorf("cross-schedule duplicate flagged: %v", levels(r, Error))
+	// RMC 61-2024 Annex "A" lays Schedule 2 out as its own record, so a row
+	// filed under it is refused rather than written in the Schedule 1 shape.
+	r = build(t, Form1604C, head+"2"+row[1:])
+	if r.OK() || !strings.Contains(strings.Join(levels(r, Error), "|"), "not one this tool writes") {
+		t.Errorf("schedule 2 should be refused: %v", levels(r, Error))
 	}
 
-	bad := Agent{TIN: "12", Branch: "99999", RDO: "ABCD", Name: "", Year: 2010}
+	bad := Agent{TIN: "12", Branch: "99999", Name: "", Year: 2010}
 	r, err := Build(Form1604E, bad, DefaultParams(), strings.NewReader("tin,atc,rate,income_payment\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -172,7 +177,7 @@ func TestDuplicatesAndAgent(t *testing.T) {
 			fields[i.Field] = true
 		}
 	}
-	for _, f := range []string{"agent.tin", "agent.branch", "agent.rdo", "agent.name", "agent.year", ""} {
+	for _, f := range []string{"agent.tin", "agent.branch", "agent.name", "agent.year", ""} {
 		if !fields[f] {
 			t.Errorf("no agent error on %q: %+v", f, r.Issues)
 		}
@@ -235,5 +240,53 @@ func TestParseForm(t *testing.T) {
 	}
 	if _, err := ParseForm("2316"); err == nil {
 		t.Error("2316 accepted")
+	}
+}
+
+// TestOfficialRecordShape pins the record shapes published in RMC No. 61-2024
+// Annex "A", sheet "FILE STRUCTURES": the header is four fields and carries no
+// RDO code or registered name, a 1604-C detail is D1 with 49 fields against a
+// 36-field C1, and a 1604-E detail is D3 with 16 fields against a 6-field C3.
+// These counts are the whole point of the layout — a row of the wrong length is
+// rejected by the BIR's validation module whatever is in it.
+func TestOfficialRecordShape(t *testing.T) {
+	for _, c := range []struct {
+		form                  Form
+		csv                   string
+		detail, control       string
+		detailLen, controlLen int
+	}{
+		{Form1604C, Template(Form1604C), "D1,1604C,", "C1,1604C,", 49, 36},
+		{Form1604E, Template(Form1604E), "D3,1604E,", "C3,1604E,", 16, 6},
+	} {
+		lines := strings.Split(strings.TrimSuffix(dat(t, build(t, c.form, c.csv)), "\r\n"), "\r\n")
+		if len(lines) != 3 {
+			t.Fatalf("%s: %d records, want header + detail + control", c.form, len(lines))
+		}
+		header, detail, control := lines[0], lines[1], lines[2]
+		if n := strings.Count(header, ",") + 1; n != 4 {
+			t.Errorf("%s header has %d fields, want 4: %s", c.form, n, header)
+		}
+		if want := "H" + string(c.form) + ",111222333,0000,12/31/2025"; header != want {
+			t.Errorf("%s header %q, want %q", c.form, header, want)
+		}
+		if !strings.HasPrefix(detail, c.detail) {
+			t.Errorf("%s detail starts %q, want %q", c.form, detail[:9], c.detail)
+		}
+		if n := strings.Count(detail, ",") + 1; n != c.detailLen {
+			t.Errorf("%s detail has %d fields, want %d: %s", c.form, n, c.detailLen, detail)
+		}
+		if !strings.HasPrefix(control, c.control) {
+			t.Errorf("%s control starts %q, want %q", c.form, control[:9], c.control)
+		}
+		if n := strings.Count(control, ",") + 1; n != c.controlLen {
+			t.Errorf("%s control has %d fields, want %d: %s", c.form, n, c.controlLen, control)
+		}
+	}
+
+	// The control record totals the detail columns it sits under, so the two
+	// lists must stay the same length.
+	if len(EmployeeAmountNames) != len(employeeAmounts(Employee{})) {
+		t.Errorf("%d labels for %d control sums", len(EmployeeAmountNames), len(employeeAmounts(Employee{})))
 	}
 }
