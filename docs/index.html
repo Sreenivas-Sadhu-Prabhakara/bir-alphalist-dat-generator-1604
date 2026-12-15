@@ -73,6 +73,7 @@ C1,1604C,111222333,0000,12/31/2025,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,
       </tbody>
     </table>
     <p>Each schedule has its own layout, so the tool writes only the two it holds the data for: 1604-C <strong>Schedule 1</strong> (employees, BIR Form 2316) and 1604-E <strong>Schedule 3</strong> (payees subject to expanded withholding, BIR Form 2307). Schedule 2 (minimum wage earners, 59 fields) and Schedule 4 (payees exempt from withholding, 14 fields) are refused with a message rather than written in the wrong shape.</p>
+    <p>One place the annex and the shipped module disagree: Annex &ldquo;A&rdquo; gives the 1604-E control record's RETRN_PERIOD as DATE width 7, MM/YYYY, but the BIR module writes MM/DD/YYYY there, because it builds the control from the same key as the detail records. This tool follows the module, since the module is what has to accept the file. Every other field matches both.</p>
     <p>No annex states how the file is physically written. That comes from the generator inside the BIR's own module version 7.4: one record per line, fields joined with a comma, CRLF line ends, plain ASCII, no escaping, double quotes around the four name columns only — an empty name is written as nothing between two commas — amounts with two decimals and no thousands separator, dates MM/DD/YYYY.</p>
 
     <h2>Official columns it leaves empty</h2>

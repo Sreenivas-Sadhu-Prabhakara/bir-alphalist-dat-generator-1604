@@ -93,6 +93,12 @@ The header carries **no RDO code and no registered name** — the annual alphali
 header is four fields. A 1604-E record is **D3/C3**, not D1/C1, and its detail
 puts `INCOME_PAYMENT` **before** `TAX_RATE`.
 
+One place the annex and the shipped module disagree: Annex "A" gives the 1604-E
+control record's `RETRN_PERIOD` as DATE width 7, `MM/YYYY`, but the BIR module
+writes `MM/DD/YYYY` there, because it builds the control from the same key as
+the detail records. This tool follows the module, since the module is what has
+to accept the file. Every other field matches both.
+
 The physical encoding is in no annex. It is taken from the generator inside the
 BIR's own module version 7.4: one record per line, fields joined with a comma,
 CRLF line ends, plain ASCII, no escaping, double quotes around the four name

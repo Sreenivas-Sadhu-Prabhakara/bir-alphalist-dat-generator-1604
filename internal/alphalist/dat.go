@@ -189,6 +189,11 @@ func WriteDAT(w io.Writer, r *Result) error {
 	// Header: FTYPE_CODE, TIN, BRANCH_CODE, RETRN_PERIOD. Four fields — the
 	// annual alphalist header carries no RDO code and no registered name.
 	line("H"+form, a.TIN, a.Branch, period)
+	// RETRN_PERIOD is MM/DD/YYYY on every record here, including the 1604-E
+	// control. Annex "A" gives the 1604-E control's RETRN_PERIOD as DATE width
+	// 7, MM/YYYY, but the BIR module writes MM/DD/YYYY there — it builds the
+	// control from the same key as the details. The module is what has to
+	// accept the file, so it wins; re-check if a later circular revises this.
 	for _, t := range r.Totals {
 		sched := strconv.Itoa(t.Schedule)
 		prefix := []string{"D" + sched, form, a.TIN, a.Branch, period}
